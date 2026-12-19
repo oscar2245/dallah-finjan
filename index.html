@@ -65,8 +65,10 @@
   .padRow span{min-width:48px;text-align:center;font-size:13px;font-weight:700;color:#ffd9a0;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
   .padLbl{text-align:center;font-size:10px;color:#c8ab8a;margin-top:1px}
   #btnPour{flex:1;height:56px;border-radius:16px;border:1px solid #7a4a1d;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:10px;
     background:linear-gradient(#e0aa4e,#b8802a);color:#2a1408;font-weight:800;font-size:19px;
     font-family:inherit;letter-spacing:.5px;box-shadow:0 4px 0 #6b4212,0 6px 14px #0006}
+  .pourIcon{display:block;width:24px;height:24px;flex:0 0 auto;color:currentColor}
   #btnPour:active{transform:translateY(3px);box-shadow:0 1px 0 #6b4212}
   #btnPour:disabled{opacity:.45;box-shadow:none;transform:none}
 
@@ -197,7 +199,7 @@
       </div>
       <div class="padLbl" id="lblPow">القوة</div>
     </div>
-    <button id="btnPour">صبّ ☕</button>
+    <button id="btnPour"><svg class="pourIcon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M6 11h16v8a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z" fill="currentColor"/><path d="M22 14h2a4 4 0 0 1 0 8h-3" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M10 7c1.5-1.4 0-2.3 1.2-3.8M16 7c1.5-1.4 0-2.3 1.2-3.8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M5 28h22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><span id="pourLabel">صبّ</span></button>
   </footer>
 
   <!-- home -->
@@ -597,7 +599,7 @@ window.QA_IMG={"bg1": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
     ar: {
       title: 'دلّة وفنجان', sub: 'صب قهوة عربية في الفنجان', play: 'العب', worlds: 'المراحل',
       shop: 'المتجر', homeFoot: '١٠٠ مرحلة · ١٠ مستويات · 3D · كوينز وسكينات', back: 'رجوع',
-      angle: 'الزاوية', power: 'القوة', pour: 'صبّ ☕',
+      angle: 'الزاوية', power: 'القوة', pour: 'صبّ',
       hint: 'اسحب للتصويب، واضغط مطوّل على «صبّ» لحد ما الفنجان يتملى',
       hintWind: 'خد بالك من الريح — السهم فوق بيوضّح اتجاهها وقوتها',
       hintBounce: 'الصب المباشر مسدود — صوّب على السطح المعدني عشان القهوة تنعكس وتنزل في الفنجان',
@@ -615,7 +617,7 @@ window.QA_IMG={"bg1": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
     en: {
       title: 'Dallah & Finjan', sub: 'Pour Arabic coffee into the cup', play: 'Play', worlds: 'Stages',
       shop: 'Shop', homeFoot: '100 stages · 10 worlds · 3D · coins & skins', back: 'Back',
-      angle: 'Angle', power: 'Power', pour: 'Pour ☕',
+      angle: 'Angle', power: 'Power', pour: 'Pour',
       hint: 'Drag to aim, then hold Pour until the cup is full',
       hintWind: 'Mind the wind — the arrow above shows direction and strength',
       hintBounce: 'Direct pour is blocked — aim at the metal plate so the coffee bounces into the cup',
@@ -706,6 +708,7 @@ window.QA_IMG={"bg1": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
     var q = window.QA_IMG || {};
     for (var k in q) {
       var im = new Image();
+      im.onload = function () { drawHomeArt(); };
       im.src = q[k];
       SPR[k] = im;
     }
@@ -815,7 +818,7 @@ window.QA_IMG={"bg1": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
     g.tankMax = L.coffee; g.tank = L.coffee; g.used = 0;
     g.drops = []; g.parts = []; g.shots = 0; g.earned = 0;
     g.pouring = false; g.pourT = 0; g.spawnAcc = 0; g.cool = 0; g.shake = 0;
-    g.aim = -35; g.pow = 0.55; g.t = 0; g.stars = 0; g.state = 'play';
+    g.aim = (i === 0 && L.sol) ? L.sol.aim : -35; g.pow = 0.55; g.t = 0; g.stars = 0; g.state = 'play';
     $('#lvlName').textContent = tx('lvl', { w: L.world + 1, n: L.stage + 1 }) + ' · ' +
       (save.lang === 'ar' ? L.name.ar : L.name.en);
     g.holdT = 0;
@@ -1027,7 +1030,7 @@ window.QA_IMG={"bg1": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
     var SHADOW_TEX = null;
 
     /* art-pack calibration (measured from the PNGs) */
-    var DALLAH = { aspect: 0.732, tipX: 0.485, tipY: 0.633, height: 2.02 };
+    var DALLAH = { aspect: 0.732, tipX: 0.485, tipY: 0.633, height: 2.85 };
     var CUP = { aspect: 1.19, mouthCX: 0.50, mouthCY: 0.157, mouthRX: 0.270, mouthRY: 0.115,
                 emptyCY: 0.345, fullCY: 0.170 };
 
@@ -1996,7 +1999,7 @@ window.QA_IMG={"bg1": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
     $('#tabCup').textContent = tx('cup');
     $('#lblAng').textContent = tx('angle');
     $('#lblPow').textContent = tx('power');
-    $('#btnPour').textContent = tx('pour');
+    $('#pourLabel').textContent = tx('pour');
     $('#ovlRetry').textContent = tx('retry');
     $('#ovlWorlds').textContent = tx('worlds');
     $('#ovlMenu').textContent = tx('menu');
