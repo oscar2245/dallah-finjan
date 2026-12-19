@@ -64,13 +64,20 @@
   .padRow button:active{transform:scale(.93);background:#462a14}
   .padRow span{min-width:48px;text-align:center;font-size:13px;font-weight:700;color:#ffd9a0;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
   .padLbl{text-align:center;font-size:10px;color:#c8ab8a;margin-top:1px}
-  #btnPour{flex:1;height:56px;border-radius:16px;border:1px solid #7a4a1d;cursor:pointer;
+  #btnPour{flex:1 1 160px;min-width:44px;height:56px;border-radius:16px;border:1px solid #7a4a1d;cursor:pointer;
     display:flex;align-items:center;justify-content:center;gap:10px;
     background:linear-gradient(#e0aa4e,#b8802a);color:#2a1408;font-weight:800;font-size:19px;
     font-family:inherit;letter-spacing:.5px;box-shadow:0 4px 0 #6b4212,0 6px 14px #0006}
   .pourIcon{display:block;width:24px;height:24px;flex:0 0 auto;color:currentColor}
   #btnPour:active{transform:translateY(3px);box-shadow:0 1px 0 #6b4212}
   #btnPour:disabled{opacity:.45;box-shadow:none;transform:none}
+  #btnPour.pouring{transform:translateY(3px);box-shadow:0 1px 0 #6b4212;filter:saturate(1.12)}
+  /* Narrow screens: the pour button takes a full row of its own so the label
+     stays whole and the touch area never shrinks into the screen edge. */
+  @media (max-width:520px){
+    #ctrl{flex-wrap:wrap}
+    #btnPour{flex:1 0 100%;min-width:100%;max-width:none}
+  }
 
   /* ---------- screens ---------- */
   .screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
@@ -790,7 +797,7 @@ window.QA_IMG={"bg1": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
   /* ================= state ================= */
   var g = {
     state: 'home', li: 0, t: 0, cups: [], obs: [], wind: [], tank: 0, tankMax: 100,
-    aim: -35, pow: 0.55, pouring: false, pourT: 0, spawnAcc: 0, holdT: 0,
+    aim: -35, pow: 0.55, pouring: false, pourT: 0, spawnAcc: 0, holdT: 0, pourStopAt: 0,
     drops: [], parts: [], shots: 0, used: 0, cool: 0, shake: 0, stars: 0,
     earned: 0, acc: 0
   };
@@ -818,7 +825,12 @@ window.QA_IMG={"bg1": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
     g.tankMax = L.coffee; g.tank = L.coffee; g.used = 0;
     g.drops = []; g.parts = []; g.shots = 0; g.earned = 0;
     g.pouring = false; g.pourT = 0; g.spawnAcc = 0; g.cool = 0; g.shake = 0;
-    g.aim = (i === 0 && L.sol) ? L.sol.aim : -35; g.pow = 0.55; g.t = 0; g.stars = 0; g.state = 'play';
+    /* Stage 1 opens on a shot that already reaches the cup, so the first pour
+       teaches the mechanic instead of wasting coffee. Later stages keep the
+       neutral default and the player adjusts from there. */
+    g.aim = (i === 0 && L.sol) ? L.sol.aim : -35;
+    g.pow = (i === 0 && L.sol) ? L.sol.pow : 0.55;
+    g.pourStopAt = 0; g.t = 0; g.stars = 0; g.state = 'play';
     $('#lvlName').textContent = tx('lvl', { w: L.world + 1, n: L.stage + 1 }) + ' · ' +
       (save.lang === 'ar' ? L.name.ar : L.name.en);
     g.holdT = 0;
@@ -839,14 +851,20 @@ window.QA_IMG={"bg1": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
 
   function pour() {
     if (g.state !== 'play' || g.pouring || g.cool > 0 || g.tank <= 0) return;
-    g.pouring = true; g.pourT = 0; g.spawnAcc = 0; g.shots++; g.holdT = 0;
+    g.pouring = true; g.pourT = 0; g.spawnAcc = 0; g.shots++; g.holdT = 0; g.pourStopAt = 0;
     sfxPourStart(); showHint(false);
     updateHud();
   }
+  function endPour() {
+    if (!g.pouring) return;
+    g.pouring = false; g.pourStopAt = 0; g.cool = 0.1; sfxPourStop(); updateHud();
+  }
+  /* Releasing early never leaves the tap running: the shot is already counted,
+     so a tap finishes the shortest pour (MIN_POUR) and then stops. */
   function stopPour() {
     if (!g.pouring) return;
-    if (g.holdT < MIN_POUR) return;          /* keep pouring a hair on a tap */
-    g.pouring = false; g.cool = 0.1; sfxPourStop(); updateHud();
+    if (g.pourT < MIN_POUR) { g.pourStopAt = MIN_POUR; return; }
+    endPour();
   }
   function spawnDrop() {
     var d = P.newDrop(g.aim, g.pow);
@@ -870,7 +888,7 @@ window.QA_IMG={"bg1": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
     if (g.pouring) {
       g.pourT += dt; g.holdT += dt; g.spawnAcc -= dt;
       while (g.spawnAcc <= 0 && g.tank > 0 && g.pourT < MAX_POUR) { spawnDrop(); g.spawnAcc += POUR_INTERVAL; }
-      if (g.pourT >= MAX_POUR || g.tank <= 0) { g.pouring = false; g.cool = 0.1; sfxPourStop(); }
+      if ((g.pourStopAt && g.pourT >= g.pourStopAt) || g.pourT >= MAX_POUR || g.tank <= 0) endPour();
     }
     var L = { cups: g.cups, obs: g.obs, wind: g.wind };
     for (var i = g.drops.length - 1; i >= 0; i--) {
@@ -948,7 +966,9 @@ window.QA_IMG={"bg1": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
     $('#coffeeLbl').textContent = pct + '%';
     $('#angVal').textContent = Math.round(g.aim) + '°';
     $('#powVal').textContent = Math.round(g.pow * 100) + '%';
-    $('#btnPour').disabled = (g.state !== 'play' || g.pouring || g.tank <= 0);
+    var pb = $('#btnPour');
+    pb.disabled = (g.state !== 'play' || g.tank <= 0);
+    pb.classList.toggle('pouring', !!g.pouring);
     var w = windInfo();
     var bars = $('#windBars').children;
     var lvl = clamp(Math.round(w.mag / 260), 0, 4);
@@ -1936,7 +1956,15 @@ window.QA_IMG={"bg1": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
     pourBtn.addEventListener(ev, function () { stopPour(); });
   });
+  /* the release can land outside the button (capture lost, finger slid off):
+     stop from the window too so the stream never runs on its own */
+  window.addEventListener('pointerup', function () { stopPour(); }, true);
+  window.addEventListener('pointercancel', function () { stopPour(); }, true);
   pourBtn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  window.addEventListener('keyup', function (e) {
+    if (e.key === ' ' || e.key === 'Enter') stopPour();
+  });
 
   window.addEventListener('keydown', function (e) {
     if (g.state === 'play') {
